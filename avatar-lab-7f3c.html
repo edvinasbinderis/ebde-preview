@@ -1,0 +1,41 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow,noarchive"><title>EBDE — Material study</title><style>*{box-sizing:border-box}body{margin:0;background:#fff;display:grid;place-items:center;min-height:100svh}#head{position:relative;width:min(78vw,520px);height:min(78vw,520px);touch-action:none;cursor:grab}#head canvas,#head img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}#head[data-ready="1"] img{visibility:hidden}#head.dragging{cursor:grabbing}</style><div id="head"><img src="assets/avatar/chrome-head.webp" alt=""></div><script type="module">
+import * as THREE from 'https://esm.sh/three@0.170.0';
+import {GLTFLoader} from 'https://esm.sh/three@0.170.0/examples/jsm/loaders/GLTFLoader.js';
+import {RGBELoader} from 'https://esm.sh/three@0.170.0/examples/jsm/loaders/RGBELoader.js';
+async function avatar(host){
+if(!host||host.dataset.ready||host.dataset.loading)return;host.dataset.loading='1';
+let renderer;
+try{
+renderer=new THREE.WebGLRenderer({alpha:true,antialias:true,preserveDrawingBuffer:true,powerPreference:'high-performance'});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setClearColor(0xffffff,0);
+renderer.toneMapping=THREE.NeutralToneMapping;renderer.toneMappingExposure=.84;
+const scene=new THREE.Scene();const camera=new THREE.PerspectiveCamera(32,1,.1,100);
+camera.position.set(0,.50,6.6);camera.lookAt(0,.12,0);
+const [gltf,hdr]=await Promise.all([new GLTFLoader().loadAsync('assets/avatar/chrome-head.glb'),new RGBELoader().loadAsync('assets/avatar/studio.hdr')]);
+const pixels=hdr.image.data;for(let i=0;i<pixels.length;i+=4){for(let c=0;c<3;c++){const v=THREE.DataUtils.fromHalfFloat(pixels[i+c]);pixels[i+c]=THREE.DataUtils.toHalfFloat(Math.min(2.4,Math.pow(Math.max(0,v),1.12)*.88+.12));}}hdr.needsUpdate=true;hdr.mapping=THREE.EquirectangularReflectionMapping;
+const pmrem=new THREE.PMREMGenerator(renderer);const studio=pmrem.fromEquirectangular(hdr);scene.environment=studio.texture;hdr.dispose();pmrem.dispose();
+const grainSize=256;const grain=new Uint8Array(grainSize*grainSize*4);let seed=173;for(let i=0;i<grain.length;i+=4){seed=(Math.imul(seed,1664525)+1013904223)>>>0;const v=25+Math.floor((seed/4294967296)*225);grain[i]=grain[i+1]=grain[i+2]=v;grain[i+3]=255;}const grainMap=new THREE.DataTexture(grain,grainSize,grainSize);grainMap.wrapS=grainMap.wrapT=THREE.RepeatWrapping;grainMap.repeat.set(2,2);grainMap.magFilter=THREE.LinearFilter;grainMap.minFilter=THREE.LinearMipmapLinearFilter;grainMap.generateMipmaps=true;grainMap.needsUpdate=true;
+gltf.scene.traverse(o=>{
+if(!o.isMesh)return;
+const n=o.name.toLowerCase().replace(/_/g,' ');
+if(n.includes('lens')){o.visible=false;return;}
+if(n.includes('frame')||n.includes('temple')||n.includes('bridge')){o.material=o.material.clone();o.material.color.setHex(0x171717);o.material.roughness=.19;}
+if(n.includes("crown")||n.includes("visor")||n.includes("panel join")){o.material=o.material.clone();o.material.bumpMap=grainMap;o.material.bumpScale=.025;o.material.roughness=.48;}if(n.includes('silver head')||n.includes('ear')){o.material=o.material.clone();o.material.color.setHex(0xb4b7bb);o.material.roughness=.13;o.material.envMapIntensity=.95;o.material.bumpMap=grainMap;o.material.bumpScale=.065;o.material.roughnessMap=grainMap;o.material.roughness=.38;}const p=o.geometry.attributes.position;
+const crown=n.includes('crown')||n.includes('panel join');
+const emblem=n.includes('emblem');
+if(n.includes('silver head')||crown||emblem){
+o.geometry=o.geometry.clone();const v=o.geometry.attributes.position;
+for(let i=0;i<v.count;i++){let x=v.getX(i),y=v.getY(i),z=v.getZ(i);
+if(n.includes('silver head')){const t=Math.max(0,Math.min(1,(-y-.12)/.89));x*=.97+.10*Math.sin(t*Math.PI*.85);y+=.025*t*t;}
+if(crown){const t=Math.max(0,(y-.2)/1.06);x*=1-.14*t;y=.2+(y-.2)*.84;}
+if(emblem){y=.2+(y-.2)*.84-.075;z+=.025;}
+v.setXYZ(i,x,y,z);}
+v.needsUpdate=true;o.geometry.computeVertexNormals();o.geometry.computeBoundingSphere();}
+});
+const group=new THREE.Group();group.add(gltf.scene);scene.add(group);host.append(renderer.domElement);
+renderer.domElement.addEventListener('webglcontextlost',()=>{delete host.dataset.ready;renderer.setAnimationLoop(null);},{once:true});
+let dragging=false,dragX=0,dragY=0,manualYaw=0,manualPitch=0,manualUntil=0;host.addEventListener('pointerdown',e=>{if(e.button!==0||host.dataset.ready!=='1')return;dragging=true;dragX=e.clientX;dragY=e.clientY;manualYaw=group.rotation.y;manualPitch=group.rotation.x;host.setPointerCapture(e.pointerId);host.classList.add('dragging');});host.addEventListener('pointermove',e=>{if(!dragging)return;manualYaw+=(e.clientX-dragX)*.012;manualPitch=Math.max(-.65,Math.min(.65,manualPitch+(e.clientY-dragY)*.008));dragX=e.clientX;dragY=e.clientY;});const endDrag=()=>{if(!dragging)return;dragging=false;manualUntil=performance.now()+3500;host.classList.remove('dragging');};host.addEventListener('pointerup',endDrag);host.addEventListener('pointercancel',endDrag);host.addEventListener('lostpointercapture',endDrag);let tx=0,ty=0,lastMove=0,gesture=-1,gestureType='nod',target=null;const reduced=matchMedia('(prefers-reduced-motion: reduce)');const pointer=e=>{lastMove=performance.now();const el=e.target instanceof Element?e.target.closest('.tile,.category,.mobile-project,.mobile-discipline,nav button,footer a'):null;target=el;const r=host.getBoundingClientRect();const x=el?el.getBoundingClientRect().left+el.getBoundingClientRect().width/2:e.clientX;const y=el?el.getBoundingClientRect().top+el.getBoundingClientRect().height/2:e.clientY;tx=Math.max(-.55,Math.min(.55,(x-r.left-r.width/2)/innerWidth*1.25));ty=Math.max(-.30,Math.min(.30,(y-r.top-r.height/2)/innerHeight*.65))};const reset=()=>{lastMove=0;target=null};const react=()=>{gesture=performance.now();gestureType='nod'};const click=e=>{if(e.target instanceof Element&&e.target.closest('.tile,.category,.mobile-project,.mobile-discipline'))react()};window.addEventListener('pointermove',pointer);document.documentElement.addEventListener('pointerleave',reset);document.addEventListener('click',click);host.addEventListener('pointerenter',react);host.addEventListener('pointerdown',react);const resize=()=>{const w=host.clientWidth,h=host.clientHeight;if(w&&h){renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}};const observer=new ResizeObserver(resize);observer.observe(host);resize();renderer.setAnimationLoop(ms=>{if(!host.isConnected){renderer.setAnimationLoop(null);window.removeEventListener('pointermove',pointer);document.documentElement.removeEventListener('pointerleave',reset);document.removeEventListener('click',click);observer.disconnect();renderer.dispose();return}if(!host.clientWidth||document.hidden)return;const t=ms*.001;const mobile=matchMedia('(pointer:coarse)').matches;const idle=mobile||ms-lastMove>2200;const p=(ms-gesture)/850;const nod=gesture>=0&&p>=0&&p<1?Math.sin(p*Math.PI)*Math.sin(p*Math.PI*2)*.24:0;const manual=dragging||ms<manualUntil;const yaw=manual?manualYaw:idle?Math.sin(t*.43)*.19:tx;const pitch=manual?manualPitch:idle?Math.cos(t*.55)*.055:ty;group.rotation.y+=((manual?yaw:reduced.matches?0:yaw)-group.rotation.y)*.045;group.rotation.x+=((manual?pitch:reduced.matches?0:pitch+nod)-group.rotation.x)*.055;group.rotation.z+=((reduced.matches?0:idle?Math.sin(t*.37)*.035:target?-.035:0)-group.rotation.z)*.035;group.position.y=reduced.matches?0:Math.sin(t*.95)*.035;group.rotation.y+=reduced.matches?0:Math.sin(scrollY*.001)*.008;renderer.render(scene,camera);host.dataset.ready='1'})
+}catch(error){if(renderer)renderer.dispose();delete host.dataset.ready;console.warn('EBDE chrome avatar: rendered fallback',error);}
+}
+
+avatar(document.getElementById('head'));</script></html>
