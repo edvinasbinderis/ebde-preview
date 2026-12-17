@@ -3,6 +3,7 @@
 const html=document.documentElement;
 const wrapper=document.querySelector('[data-barba="wrapper"]');
 if(!wrapper)return;
+html.dataset.ebdeNavigationId=String(Date.now());
 let root=wrapper.querySelector('[data-ebde-root]'),active=root.dataset.ebdeRoot;
 const cached=new Map([[active,root]]);
 const styles=new Map([[active,[...document.querySelectorAll('style[data-ebde-style]')]]]);
@@ -61,7 +62,7 @@ barba.init({preventRunning:true,timeout:10000,prevent:({el,href})=>{const url=ne
  if(!reduce.matches){window.gsap.set(mask,{scaleY:1,transformOrigin:'top center'});window.gsap.set(motionTargets(),{y:24});window.gsap.set(host,{opacity:0})}
  },
  async enter(){if(reduce.matches)return;const targets=motionTargets();await Promise.all([animate(mask,{scaleY:0,duration:.38,ease:'power3.inOut'}),animate(targets,{y:0,duration:.38,ease:'power3.out'}),animate(host,{opacity:1,duration:.38,ease:'power2.out'})]);clean(targets);window.gsap.set(host,{clearProps:'opacity'});},
- after(){html.classList.remove('ebde-transitioning');window.gsap.set(mask,{visibility:'hidden',scaleY:0});busy=false;warm();},
+ after(){html.classList.remove('ebde-transitioning');window.gsap.set(mask,{visibility:'hidden',scaleY:0});busy=false;placeAvatar();warm();},
 }]});
 warm();html.dataset.ebdeTransitions='ready';
 })();
