@@ -21,6 +21,7 @@ const n=o.name.toLowerCase().replace(/_/g,' ');
 if(n.includes('lens')){o.visible=false;return;}
 if(n.includes('frame')||n.includes('temple')||n.includes('bridge')){o.material=o.material.clone();o.material.color.setHex(0x171717);o.material.roughness=.19;}
 if(n.includes('silver head')||n.includes('ear')){o.material=o.material.clone();o.material.color.setHex(0xb4b7bb);o.material.roughness=.13;o.material.envMapIntensity=.95;o.material.bumpMap=grainMap;o.material.bumpScale=.055;o.material.roughnessMap=grainMap;const geo=o.geometry.clone();geo.computeBoundingBox();const p=geo.attributes.position,bb=geo.boundingBox,uv=new Float32Array(p.count*2);for(let i=0;i<p.count;i++){uv[i*2]=.5+Math.atan2(p.getX(i)-(bb.min.x+bb.max.x)/2,p.getZ(i)-(bb.min.z+bb.max.z)/2)/(2*Math.PI);uv[i*2+1]=(p.getY(i)-bb.min.y)/Math.max(.00001,bb.max.y-bb.min.y);}geo.setAttribute('uv',new THREE.BufferAttribute(uv,2));o.geometry=geo;o.material.roughness=.17;}const p=o.geometry.attributes.position;
+if(!n.includes('emblem')&&(n.includes('crown')||n.includes('visor')||n.includes('panel join')||n.includes('crown button'))){o.material=o.material.clone();o.material.roughness=.72;o.material.envMapIntensity=.48;if('clearcoat' in o.material)o.material.clearcoat=0;}
 const crown=n.includes('crown')||n.includes('panel join');
 const emblem=n.includes('emblem');
 if(n.includes('silver head')||crown||emblem){
