@@ -20,10 +20,7 @@ for(let i=0;i<100;i++){const x=rand()*size,y=rand()*size,r=30+rand()*170;const a
 for(let i=0;i<4200;i++){const x=rand()*size,y=rand()*size,l=4+rand()*85,angle=-.35+(rand()-.5)*1.8;g.strokeStyle=rand()>.24?'rgba(20,20,20,.19)':'rgba(255,255,255,.28)';g.lineWidth=.35+rand()*.9;g.beginPath();g.moveTo(x,y);g.lineTo(x+Math.cos(angle)*l,y+Math.sin(angle)*l);g.stroke()}
 const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(2,2);t.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());return t}
 const grainMap=surface(false),wearMap=surface(true);
-const sz=1024, pixels=new Uint8Array(sz*sz*4), bumps=new Uint8Array(sz*sz*4);
-for(let y=0;y<sz;y++)for(let x=0;x<sz;x++){const i=(y*sz+x)*4;const cloud=Math.sin(x*.024+Math.sin(y*.018)*2)*Math.cos(y*.031+x*.009);const v=Math.round(190+cloud*12+(rand()-.5)*68);const h=Math.round(128+(rand()-.5)*110);pixels[i]=pixels[i+1]=pixels[i+2]=v;pixels[i+3]=255;bumps[i]=bumps[i+1]=bumps[i+2]=h;bumps[i+3]=255;}
-function fineMap(data){const t=new THREE.DataTexture(data,sz,sz);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.magFilter=THREE.LinearFilter;t.minFilter=THREE.LinearMipmapLinearFilter;t.generateMipmaps=true;t.needsUpdate=true;return t}
-const patina=fineMap(pixels);patina.colorSpace=THREE.SRGBColorSpace;const fineBump=fineMap(bumps);
+const fineCanvas=document.createElement('canvas');fineCanvas.width=fineCanvas.height=512;const fc=fineCanvas.getContext('2d');const im=fc.createImageData(512,512);for(let i=0;i<im.data.length;i+=4){const v=160+Math.floor(rand()*80);im.data[i]=im.data[i+1]=im.data[i+2]=v;im.data[i+3]=255;}fc.putImageData(im,0,0);const patina=new THREE.CanvasTexture(fineCanvas);patina.colorSpace=THREE.SRGBColorSpace;const fineBump=new THREE.CanvasTexture(fineCanvas);
 gltf.scene.traverse(o=>{
 if(!o.isMesh)return;
 if(!o.name.toLowerCase().includes('emblem')){
