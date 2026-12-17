@@ -16,6 +16,23 @@ camera.position.set(0,.50,6.6);camera.lookAt(0,.12,0);
 const [gltf,hdr]=await Promise.all([new GLTFLoader().loadAsync('assets/avatar/chrome-head.glb'),new RGBELoader().loadAsync('assets/avatar/studio.hdr')]);
 hdr.mapping=THREE.EquirectangularReflectionMapping;
 const pmrem=new THREE.PMREMGenerator(renderer);const studio=pmrem.fromEquirectangular(hdr);scene.environment=studio.texture;hdr.dispose();pmrem.dispose();
+gltf.scene.traverse(o=>{
+if(!o.isMesh)return;
+const n=o.name.toLowerCase().replace(/_/g,' ');
+if(n.includes('lens')){o.visible=false;return;}
+if(n.includes('frame')||n.includes('temple')||n.includes('bridge')){o.material=o.material.clone();o.material.color.setHex(0x171717);o.material.roughness=.19;}
+const p=o.geometry.attributes.position;
+const crown=n.includes('crown')||n.includes('panel join');
+const emblem=n.includes('emblem');
+if(n.includes('silver head')||crown||emblem){
+o.geometry=o.geometry.clone();const v=o.geometry.attributes.position;
+for(let i=0;i<v.count;i++){let x=v.getX(i),y=v.getY(i),z=v.getZ(i);
+if(n.includes('silver head')){const t=Math.max(0,Math.min(1,(-y-.12)/.89));x*=1+.24*Math.sin(t*Math.PI*.85);y+=.075*t*t;}
+if(crown){const t=Math.max(0,(y-.2)/1.06);x*=1-.14*t;y=.2+(y-.2)*.84;}
+if(emblem){y=.2+(y-.2)*.84-.075;z+=.025;}
+v.setXYZ(i,x,y,z);}
+v.needsUpdate=true;o.geometry.computeVertexNormals();o.geometry.computeBoundingSphere();}
+});
 const group=new THREE.Group();group.add(gltf.scene);scene.add(group);host.append(renderer.domElement);
 renderer.domElement.addEventListener('webglcontextlost',()=>{delete host.dataset.ready;renderer.setAnimationLoop(null);},{once:true});
 let tx=0,ty=0,lastMove=0,gesture=-1,gestureType='nod',target=null;const reduced=matchMedia('(prefers-reduced-motion: reduce)');const pointer=e=>{lastMove=performance.now();const el=e.target instanceof Element?e.target.closest('.tile,.category,.mobile-project,.mobile-discipline,nav button,footer a'):null;target=el;const r=host.getBoundingClientRect();const x=el?el.getBoundingClientRect().left+el.getBoundingClientRect().width/2:e.clientX;const y=el?el.getBoundingClientRect().top+el.getBoundingClientRect().height/2:e.clientY;tx=Math.max(-.55,Math.min(.55,(x-r.left-r.width/2)/innerWidth*1.25));ty=Math.max(-.30,Math.min(.30,(y-r.top-r.height/2)/innerHeight*.65))};const reset=()=>{lastMove=0;target=null};const react=()=>{gesture=performance.now();gestureType='nod'};const click=e=>{if(e.target instanceof Element&&e.target.closest('.tile,.category,.mobile-project,.mobile-discipline'))react()};window.addEventListener('pointermove',pointer);document.documentElement.addEventListener('pointerleave',reset);document.addEventListener('click',click);host.addEventListener('pointerenter',react);host.addEventListener('pointerdown',react);const resize=()=>{const w=host.clientWidth,h=host.clientHeight;if(w&&h){renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}};const observer=new ResizeObserver(resize);observer.observe(host);resize();renderer.setAnimationLoop(ms=>{if(!host.isConnected){renderer.setAnimationLoop(null);window.removeEventListener('pointermove',pointer);document.documentElement.removeEventListener('pointerleave',reset);document.removeEventListener('click',click);observer.disconnect();renderer.dispose();return}if(!host.clientWidth||document.hidden)return;const t=ms*.001;const mobile=matchMedia('(pointer:coarse)').matches;const idle=mobile||ms-lastMove>2200;const p=(ms-gesture)/850;const nod=gesture>=0&&p>=0&&p<1?Math.sin(p*Math.PI)*Math.sin(p*Math.PI*2)*.24:0;const yaw=idle?Math.sin(t*.43)*.19:tx;const pitch=idle?Math.cos(t*.55)*.055:ty;group.rotation.y+=((reduced.matches?0:yaw)-group.rotation.y)*.045;group.rotation.x+=((reduced.matches?0:pitch+nod)-group.rotation.x)*.055;group.rotation.z+=((reduced.matches?0:idle?Math.sin(t*.37)*.035:target?-.035:0)-group.rotation.z)*.035;group.position.y=reduced.matches?0:Math.sin(t*.95)*.035;group.rotation.y+=reduced.matches?0:Math.sin(scrollY*.001)*.008;renderer.render(scene,camera);host.dataset.ready='1'})
