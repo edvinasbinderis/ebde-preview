@@ -14,27 +14,13 @@ camera.position.set(0,.50,6.6);camera.lookAt(0,.12,0);
 const [gltf,hdr]=await Promise.all([new GLTFLoader().loadAsync('assets/avatar/chrome-head.glb'),new RGBELoader().loadAsync('assets/avatar/studio.hdr')]);
 const pixels=hdr.image.data;for(let i=0;i<pixels.length;i+=4){for(let c=0;c<3;c++){const v=THREE.DataUtils.fromHalfFloat(pixels[i+c]);pixels[i+c]=THREE.DataUtils.toHalfFloat(Math.min(2.4,Math.pow(Math.max(0,v),1.12)*.88+.12));}}hdr.needsUpdate=true;hdr.mapping=THREE.EquirectangularReflectionMapping;
 const pmrem=new THREE.PMREMGenerator(renderer);const studio=pmrem.fromEquirectangular(hdr);scene.environment=studio.texture;hdr.dispose();pmrem.dispose();
-const size=1024;let seed=173;const rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};
-function surface(rough){const c=document.createElement('canvas');c.width=c.height=size;const g=c.getContext('2d');g.fillStyle=rough?'#a0a0a0':'#808080';g.fillRect(0,0,size,size);
-for(let i=0;i<100;i++){const x=rand()*size,y=rand()*size,r=30+rand()*170;const a=g.createRadialGradient(x,y,0,x,y,r);a.addColorStop(0,rand()>.5?'rgba(255,255,255,.25)':'rgba(0,0,0,.24)');a.addColorStop(1,'rgba(128,128,128,0)');g.fillStyle=a;g.fillRect(x-r,y-r,r*2,r*2)}
-for(let i=0;i<4200;i++){const x=rand()*size,y=rand()*size,l=4+rand()*85,angle=-.35+(rand()-.5)*1.8;g.strokeStyle=rand()>.24?'rgba(20,20,20,.19)':'rgba(255,255,255,.28)';g.lineWidth=.35+rand()*.9;g.beginPath();g.moveTo(x,y);g.lineTo(x+Math.cos(angle)*l,y+Math.sin(angle)*l);g.stroke()}
-const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(2,2);t.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());return t}
-const grainMap=surface(false),wearMap=surface(true);
-const fineCanvas=document.createElement('canvas');fineCanvas.width=fineCanvas.height=512;const fc=fineCanvas.getContext('2d');const im=fc.createImageData(512,512);for(let i=0;i<im.data.length;i+=4){const v=160+Math.floor(rand()*80);im.data[i]=im.data[i+1]=im.data[i+2]=v;im.data[i+3]=255;}fc.putImageData(im,0,0);const patina=new THREE.CanvasTexture(fineCanvas);patina.colorSpace=THREE.SRGBColorSpace;const fineBump=new THREE.CanvasTexture(fineCanvas);
+const grainSize=256;const grain=new Uint8Array(grainSize*grainSize*4);let seed=173;for(let i=0;i<grain.length;i+=4){seed=(Math.imul(seed,1664525)+1013904223)>>>0;const v=105+Math.floor((seed/4294967296)*75);grain[i]=grain[i+1]=grain[i+2]=v;grain[i+3]=255;}const grainMap=new THREE.DataTexture(grain,grainSize,grainSize);grainMap.wrapS=grainMap.wrapT=THREE.RepeatWrapping;grainMap.repeat.set(1,1);grainMap.magFilter=THREE.LinearFilter;grainMap.minFilter=THREE.LinearMipmapLinearFilter;grainMap.generateMipmaps=true;grainMap.needsUpdate=true;
 gltf.scene.traverse(o=>{
 if(!o.isMesh)return;
-if(!o.name.toLowerCase().includes('emblem')){
-o.geometry=o.geometry.clone();
-o.geometry.computeBoundingBox();
-const bb=o.geometry.boundingBox, pos=o.geometry.attributes.position, uv=new Float32Array(pos.count*2);
-const cx=(bb.min.x+bb.max.x)/2,cy=(bb.min.y+bb.max.y)/2,cz=(bb.min.z+bb.max.z)/2;
-for(let i=0;i<pos.count;i++){const x=pos.getX(i)-cx,y=pos.getY(i)-cy,z=pos.getZ(i)-cz;uv[i*2]=.5+Math.atan2(x,z)/(2*Math.PI);uv[i*2+1]=(pos.getY(i)-bb.min.y)/Math.max(.00001,bb.max.y-bb.min.y);}
-o.geometry.setAttribute('uv',new THREE.BufferAttribute(uv,2));
-}
 const n=o.name.toLowerCase().replace(/_/g,' ');
 if(n.includes('lens')){o.visible=false;return;}
-if(n.includes('frame')||n.includes('temple')||n.includes('bridge')){o.material=o.material.clone();o.material.color.setHex(0x171717);o.material.roughness=.34;o.material.roughnessMap=wearMap;o.material.bumpMap=grainMap;o.material.bumpScale=.018;}
-if(n.includes("crown")||n.includes("visor")||n.includes("panel join")){o.material=o.material.clone();o.material.bumpMap=grainMap;o.material.bumpScale=.022;o.material.roughnessMap=wearMap;o.material.roughness=.65;}if(n.includes('silver head')||n.includes('ear')){o.material=o.material.clone();o.material.color.setHex(0xffffff);o.material.map=patina;o.material.roughness=.13;o.material.envMapIntensity=.95;o.material.bumpMap=fineBump;o.material.bumpScale=.018;o.material.roughnessMap=null;o.material.roughness=.36;}const p=o.geometry.attributes.position;
+if(n.includes('frame')||n.includes('temple')||n.includes('bridge')){o.material=o.material.clone();o.material.color.setHex(0x171717);o.material.roughness=.19;}
+if(n.includes('silver head')||n.includes('ear')){o.material=o.material.clone();o.material.color.setHex(0xb4b7bb);o.material.roughness=.13;o.material.envMapIntensity=.95;o.material.bumpMap=grainMap;o.material.bumpScale=.028;const geo=o.geometry.clone();geo.computeBoundingBox();const p=geo.attributes.position,bb=geo.boundingBox,uv=new Float32Array(p.count*2);for(let i=0;i<p.count;i++){uv[i*2]=.5+Math.atan2(p.getX(i)-(bb.min.x+bb.max.x)/2,p.getZ(i)-(bb.min.z+bb.max.z)/2)/(2*Math.PI);uv[i*2+1]=(p.getY(i)-bb.min.y)/Math.max(.00001,bb.max.y-bb.min.y);}geo.setAttribute('uv',new THREE.BufferAttribute(uv,2));o.geometry=geo;o.material.roughness=.24;}const p=o.geometry.attributes.position;
 const crown=n.includes('crown')||n.includes('panel join');
 const emblem=n.includes('emblem');
 if(n.includes('silver head')||crown||emblem){
