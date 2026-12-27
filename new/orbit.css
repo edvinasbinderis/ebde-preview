@@ -229,3 +229,66 @@ body:has(.orbit-page) { margin: 0; background: #fff; }
   .orbit-page .orbit-center.is-project h1 { font-size: 20px; }
   .orbit-page .orbit-center.is-project .orbit-hover-description { font-size: 11px; }
 }
+
+/* The desktop resting state follows the EBDE landing's discipline list. */
+.orbit-page .orbit-disciplines { display: none; }
+.orbit-page .orbit-contact { position: relative; }
+.orbit-page .orbit-avatar {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 12px);
+  width: clamp(100px, 10vw, 160px);
+  height: clamp(100px, 10vw, 160px);
+  touch-action: none;
+  cursor: grab;
+}
+.orbit-page .orbit-avatar img, .orbit-page .orbit-avatar canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.orbit-page .orbit-avatar[data-ready="1"] img { visibility: hidden; }
+.orbit-page .orbit-avatar.dragging { cursor: grabbing; }
+.orbit-page .orbit-footer { grid-template-columns: 1fr auto; }
+.orbit-page .orbit-empty { color: #666; }
+@media (min-width: 701px) {
+  .orbit-page .orbit-center:not(.is-project) > .orbit-mono,
+  .orbit-page .orbit-center:not(.is-project) > h1,
+  .orbit-page .orbit-center .orbit-index-trigger { display: none; }
+  .orbit-page .orbit-center:not(.is-project) .orbit-disciplines { display: flex; flex-direction: column; align-items: center; gap: 3px; }
+  .orbit-page .orbit-disciplines::before {
+    content: "Selected work";
+    font: 400 12px/1.4 "Orbit Switzer", Arial, sans-serif;
+    color: #666;
+    margin-bottom: 8px;
+  }
+  .orbit-page .orbit-disciplines button { font-size: clamp(17px, 1.55vw, 25px); line-height: 1.15; letter-spacing: -.035em; }
+  .orbit-page .orbit-disciplines button:hover { color: #666; }
+  .orbit-page .orbit-center.is-project .orbit-disciplines { display: none; }
+}
+.orbit-page .orbit-card.is-filtered-out { opacity: calc(var(--card-opacity, 1) * .22); }
+@media (max-width: 700px) {
+  .orbit-page .orbit-footer { grid-template-columns: 1fr auto; }
+  .orbit-page .orbit-avatar { width: 76px; height: 76px; bottom: calc(100% + 8px); }
+  .orbit-page .orbit-contact { position: static; }
+  .orbit-page .orbit-footer { position: relative; }
+  .orbit-page .orbit-avatar { right: 0; bottom: 34px; }
+}
+
+.orbit-page .orbit-disciplines { pointer-events: auto; }
+
+@media (min-width: 701px) {
+  .orbit-page .orbit-center { left: 50%; }
+  .orbit-page .orbit-center:not(.is-project) > h1 {
+    display: block;
+    font-size: 12px;
+    line-height: 1.4;
+    letter-spacing: 0;
+    color: #666;
+    margin: 0 0 10px;
+  }
+  .orbit-page .orbit-disciplines::before { content: none; }
+}
+.orbit-page .orbit-card.is-filtered-match img { transform: scale(1.16); }

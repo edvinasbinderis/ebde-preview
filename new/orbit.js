@@ -40,7 +40,8 @@
     const description = root.querySelector(".orbit-hover-description");
     const dialog = root.querySelector(".orbit-dialog");
     const trigger = root.querySelector(".orbit-index-trigger");
-    const pause = root.querySelector(".orbit-pause");
+    const disciplines = [...root.querySelectorAll(".orbit-disciplines button")];
+    let filter = null, dialogReturn = trigger;
     const abort = new AbortController();
     const on = (el, event, fn, options = {}) => el.addEventListener(event, fn, { ...options, signal: abort.signal });
     listInto(root.querySelector(".orbit-dialog-list"));
@@ -65,7 +66,7 @@
 
     let width = 0, height = 0, baseWidth = 0, frame = 0, last = 0, angle = .12;
     let projection = { offsetX: 0, offsetY: 0, fit: 1 };
-    let speed = .20, paused = false, hovered = null, focused = null, dragging = false;
+    let speed = .20, hovered = null, focused = null, dragging = false;
     let pointer = null, startX = 0, prevX = 0, prevTime = 0, dragged = false, momentum = 0;
     let entrance = 1, entranceStart = 0;
     const highlights = cards.map(() => 0);
@@ -128,15 +129,48 @@
       on(card, "focus", () => { focused = i; describe(i); });
       on(card, "blur", () => { focused = null; describe(hovered); });
     });
-    on(trigger, "click", () => dialog.showModal());
+    on(trigger, "click", () => { dialogReturn = trigger; dialog.showModal(); });
     on(root.querySelector(".orbit-close"), "click", () => dialog.close());
     on(dialog, "click", e => { if (e.target === dialog) dialog.close(); });
-    on(dialog, "close", () => trigger.focus({ preventScroll: true }));
-    on(pause, "click", () => {
-      paused = !paused;
-      pause.textContent = paused ? "Resume motion" : "Pause motion";
-      pause.setAttribute("aria-pressed", String(paused));
+    on(dialog, "close", () => {
+      listInto(root.querySelector(".orbit-dialog-list"));
+      root.querySelector("#orbit-index-title").textContent = "Project index";
+      dialogReturn?.focus({ preventScroll: true });
     });
+    function filterCategory(category) {
+      filter = category;
+      cards.forEach((card, i) => {
+        card.classList.toggle("is-filtered-out", Boolean(category && sequence[i].category !== category));
+        card.classList.toggle("is-filtered-match", Boolean(category && sequence[i].category === category));
+      });
+    }
+    disciplines.forEach(button => {
+      const category = button.dataset.category;
+      on(button, "pointerenter", e => { if (e.pointerType === "mouse") filterCategory(category); });
+      on(button, "pointerleave", () => filterCategory(null));
+      on(button, "focus", () => filterCategory(category));
+      on(button, "blur", () => filterCategory(null));
+      on(button, "click", () => {
+        dialogReturn = button;
+        const list = root.querySelector(".orbit-dialog-list");
+        listInto(list);
+        [...list.children].forEach((a, i) => { a.hidden = sequence[i].category !== category; });
+        if (!sequence.some(p => p.category === category)) {
+          const message = document.createElement("p");
+          message.className = "orbit-empty";
+          message.textContent = "No projects in this selection.";
+          list.append(message);
+        }
+        root.querySelector("#orbit-index-title").textContent = category;
+        dialog.showModal();
+      });
+    });
+    const avatarHost = root.querySelector(".orbit-avatar");
+    if (avatarHost) {
+      import("/ebde-avatar.js").then(({ avatar }) => {
+        if (avatarHost.isConnected) avatar(avatarHost);
+      }).catch(() => { /* Keep the original static chrome image as a fallback. */ });
+    }
     on(stage, "pointerdown", e => {
       if (e.button !== 0 || !e.isPrimary || e.target.closest("button")) return;
       pointer = e.pointerId;
@@ -189,7 +223,7 @@
       if (!entranceStart) entranceStart = time;
       if (entrance < 1) entrance = Math.min(1, (time - entranceStart) / 1250);
       const ease = 1 - Math.pow(1 - entrance, 3);
-      if (!dragging && !paused && !dialog.open) {
+      if (!dragging && !dialog.open) {
         momentum *= Math.exp(-2.1 * dt);
         const target = hovered != null || focused != null ? .035 : .20;
         speed += (target - speed) * (1 - Math.exp(-2.8 * dt));
@@ -204,7 +238,8 @@
       const cx = width * .5, cy = height * .5;
       cards.forEach((card, i) => {
         const active = hovered === i || focused === i;
-        highlights[i] += ((active ? 1 : 0) - highlights[i]) * (1 - Math.exp(-12 * dt));
+        const filteredMatch = filter && sequence[i].category === filter;
+        highlights[i] += ((active ? 1 : filteredMatch ? .25 : 0) - highlights[i]) * (1 - Math.exp(-12 * dt));
         const hover = highlights[i];
         // During the entrance each cover travels into place along the same orbit.
         const local = Math.max(0, Math.min(1, (entrance * 1.35 - i * .07) / 1.07));
