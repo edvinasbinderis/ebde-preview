@@ -69,6 +69,7 @@
 
     let width = 0, height = 0, baseWidth = 0, frame = 0, last = 0, angle = .12;
     let projection = { offsetX: 0, offsetY: 0, fit: 1 };
+    let centerHalfWidth = 48, centerHalfHeight = 90;
     let speed = .20, hovered = null, focused = null, dragging = false;
     let pointer = null, startX = 0, prevX = 0, prevTime = 0, dragged = false, momentum = 0;
     let entrance = 1, entranceStart = 0;
@@ -88,9 +89,12 @@
         : Math.min(170, width * .105, height * .27);
       baseWidth = cardWidth;
       stage.style.setProperty("--card-width", cardWidth + "px");
+      const centerBox = root.querySelector(".orbit-center").getBoundingClientRect();
+      centerHalfWidth = centerBox.width / 2;
+      centerHalfHeight = centerBox.height / 2;
       const small = mobile.matches;
-      const rx = small ? width * .285 : Math.min(width * .225, height * .48);
-      const ry = small ? height * .31 : Math.min(height * .30, width * .23);
+      const rx = small ? width * .315 : Math.min(width * .225, height * .48);
+      const ry = small ? height * .35 : Math.min(height * .30, width * .23);
       const tilt = small ? -.16 : -.28;
       const cs = Math.cos(tilt), sn = Math.sin(tilt);
       let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
@@ -129,7 +133,9 @@
       on(card, "pointerleave", () => {
         if (hovered === i) { hovered = null; describe(focused); }
       });
-      on(card, "focus", () => { focused = i; describe(i); });
+      on(card, "focus", () => {
+        if (!mobile.matches || card.matches(":focus-visible")) { focused = i; describe(i); }
+      });
       on(card, "blur", () => { focused = null; describe(hovered); });
     });
     // Keep project clicks on this page while the landing is being developed.
@@ -169,7 +175,7 @@
       const category = button.dataset.category;
       on(button, "pointerenter", e => { if (e.pointerType === "mouse") filterCategory(category); });
       on(button, "pointerleave", () => filterCategory(null));
-      on(button, "focus", () => filterCategory(category));
+      on(button, "focus", () => { if (!mobile.matches || button.matches(":focus-visible")) filterCategory(category); });
       on(button, "blur", () => filterCategory(null));
       on(button, "click", () => {
         dialogReturn = button;
@@ -244,7 +250,6 @@
       last = time;
       if (!entranceStart) entranceStart = time;
       if (entrance < 1) entrance = Math.min(1, (time - entranceStart) / 1250);
-      const ease = 1 - Math.pow(1 - entrance, 3);
       if (!dragging && !dialog.open && !workDialog.open) {
         momentum *= Math.exp(-2.1 * dt);
         const target = hovered != null || focused != null ? .035 : .20;
@@ -253,8 +258,8 @@
       }
       const small = mobile.matches;
       // A compact tilted ellipse projected from a single 3D plane.
-      const rx = small ? width * .285 : Math.min(width * .225, height * .48);
-      const ry = small ? height * .31 : Math.min(height * .30, width * .23);
+      const rx = small ? width * .315 : Math.min(width * .225, height * .48);
+      const ry = small ? height * .35 : Math.min(height * .30, width * .23);
       const tilt = small ? -.16 : -.28;
       const cs = Math.cos(tilt), sn = Math.sin(tilt);
       const cx = width * .5, cy = height * .5;
@@ -282,6 +287,15 @@
           const radians = Math.abs(rotation) * Math.PI / 180;
           const boundX = halfW * Math.cos(radians) + halfH * Math.sin(radians) + 3;
           const boundY = halfH * Math.cos(radians) + halfW * Math.sin(radians) + 3;
+          // Keep the mobile discipline list clear as covers pass its corners.
+          const dx = px - cx, dy = py - cy;
+          const nx = Math.abs(dx) / (centerHalfWidth + boundX + 5);
+          const ny = Math.abs(dy) / (centerHalfHeight + boundY + 5);
+          const distance = Math.pow(Math.pow(nx, 6) + Math.pow(ny, 6), 1 / 6);
+          if (distance > 0 && distance < 1) {
+            px = cx + dx / distance;
+            py = cy + dy / distance;
+          }
           px = Math.max(boundX, Math.min(width - boundX, px));
           py = Math.max(boundY, Math.min(height - boundY, py));
         }

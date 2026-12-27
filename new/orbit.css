@@ -330,3 +330,68 @@ body:has(.orbit-page) { margin: 0; background: #fff; }
 @media (max-width: 700px) {
   .orbit-page .orbit-work-dialog { padding: 48px 25px 30px; }
 }
+
+@media (max-width: 700px) {
+  .orbit-page .orbit-center { left: 50%; top: 50%; max-width: 46%; }
+  .orbit-page .orbit-center:not(.is-project) > .orbit-mono,
+  .orbit-page .orbit-center .orbit-index-trigger { display: none; }
+  .orbit-page .orbit-center:not(.is-project) > h1 {
+    font-size: 11px;
+    line-height: 1.4;
+    letter-spacing: 0;
+    color: #666;
+    margin: 0 0 8px;
+  }
+  .orbit-page .orbit-center:not(.is-project) .orbit-disciplines {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+  }
+  .orbit-page .orbit-disciplines button {
+    font-size: clamp(14px, 4vw, 19px);
+    line-height: 1.2;
+    letter-spacing: -.035em;
+    min-height: 24px;
+  }
+  .orbit-page .orbit-center.is-project .orbit-disciplines { display: none; }
+  .orbit-page .orbit-footer {
+    --mobile-avatar-size: clamp(118px, 38vw, 180px);
+    min-height: calc(var(--mobile-avatar-size) + 40px);
+    grid-template-columns: 1fr auto;
+    grid-template-rows: 1fr auto;
+    align-items: end;
+    gap: 8px 12px;
+  }
+  .orbit-page .orbit-footer > p { grid-column: 1; grid-row: 1; }
+  .orbit-page .orbit-contact { grid-row: 2; }
+  .orbit-page .orbit-avatar {
+    width: var(--mobile-avatar-size);
+    height: var(--mobile-avatar-size);
+    right: 0;
+    bottom: 32px;
+  }
+}
+@media (max-width: 700px) and (max-height: 680px) {
+  .orbit-page .orbit-footer { --mobile-avatar-size: 112px; }
+}
+
+/* Keep the central navigation readable and clickable throughout the orbit. */
+.orbit-page .orbit-center { z-index: 160; }
+@media (max-width: 700px) and (max-height: 700px) {
+  .orbit-page .orbit-shell {
+    height: auto;
+    grid-template-rows: auto minmax(430px, 1fr) auto;
+  }
+}
+@media (max-width: 700px) and (max-height: 700px) {
+  .orbit-page .orbit-shell {
+    height: 100svh;
+    min-height: 540px;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+  }
+  .orbit-page .orbit-footer {
+    --mobile-avatar-size: clamp(92px, 17svh, 112px);
+    min-height: calc(var(--mobile-avatar-size) + 36px);
+  }
+}
