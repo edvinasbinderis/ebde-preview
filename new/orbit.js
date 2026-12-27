@@ -10,16 +10,16 @@
     { id: "redbull", title: "Red Bull Zero", category: "Motion", description: "Campaign motion — still frame", image: "/redbull.webp" }
   ];
   const sequence = projects;
-  const hrefFor = p => p.href || "/new/project.html?id=" + encodeURIComponent(p.id);
   const reduce = matchMedia("(prefers-reduced-motion: reduce)");
   const mobile = matchMedia("(max-width: 700px)");
   let dispose = () => {};
 
   function listInto(element) {
     element.replaceChildren(...projects.map((p, i) => {
-      const a = document.createElement("a");
+      const a = document.createElement("button");
+      a.type = "button";
       a.className = "orbit-list-link";
-      a.href = hrefFor(p);
+      a.dataset.project = p.id;
       const n = document.createElement("span");
       n.className = "orbit-mono";
       n.textContent = String(i + 1).padStart(2, "0");
@@ -39,6 +39,8 @@
     const kicker = root.querySelector(".orbit-center p");
     const description = root.querySelector(".orbit-hover-description");
     const dialog = root.querySelector(".orbit-dialog");
+    const workDialog = root.querySelector(".orbit-work-dialog");
+    let workReturn = null;
     const trigger = root.querySelector(".orbit-index-trigger");
     const disciplines = [...root.querySelectorAll(".orbit-disciplines button")];
     let filter = null, dialogReturn = trigger;
@@ -47,9 +49,10 @@
     listInto(root.querySelector(".orbit-dialog-list"));
     listInto(root.querySelector(".orbit-static"));
     const cards = sequence.map((p, i) => {
-      const a = document.createElement("a");
+      const a = document.createElement("button");
+      a.type = "button";
       a.className = "orbit-card";
-      a.href = hrefFor(p);
+      a.dataset.project = p.id;
       a.setAttribute("aria-label", p.title + " — " + p.category);
       const img = document.createElement("img");
       img.src = p.image;
@@ -129,6 +132,24 @@
       on(card, "focus", () => { focused = i; describe(i); });
       on(card, "blur", () => { focused = null; describe(hovered); });
     });
+    // Keep project clicks on this page while the landing is being developed.
+    on(root, "click", e => {
+      const project = e.target.closest("[data-project]");
+      if (!project) return;
+      e.preventDefault();
+      workReturn = project;
+      workDialog.showModal();
+    });
+    on(root.querySelector(".orbit-work-close"), "click", () => workDialog.close());
+    on(workDialog, "click", e => {
+      if (e.target !== workDialog) return;
+      const r = workDialog.getBoundingClientRect();
+      if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) workDialog.close();
+    });
+    on(workDialog, "close", () => {
+      workReturn?.focus({ preventScroll: true });
+      workReturn = null;
+    });
     on(trigger, "click", () => { dialogReturn = trigger; dialog.showModal(); });
     on(root.querySelector(".orbit-close"), "click", () => dialog.close());
     on(dialog, "click", e => { if (e.target === dialog) dialog.close(); });
@@ -172,7 +193,8 @@
       }).catch(() => { /* Keep the original static chrome image as a fallback. */ });
     }
     on(stage, "pointerdown", e => {
-      if (e.button !== 0 || !e.isPrimary || e.target.closest("button")) return;
+      dragged = false;
+      if (e.button !== 0 || !e.isPrimary || (e.target.closest("button") && !e.target.closest(".orbit-card"))) return;
       pointer = e.pointerId;
       startX = prevX = e.clientX;
       prevTime = e.timeStamp;
@@ -223,7 +245,7 @@
       if (!entranceStart) entranceStart = time;
       if (entrance < 1) entrance = Math.min(1, (time - entranceStart) / 1250);
       const ease = 1 - Math.pow(1 - entrance, 3);
-      if (!dragging && !dialog.open) {
+      if (!dragging && !dialog.open && !workDialog.open) {
         momentum *= Math.exp(-2.1 * dt);
         const target = hovered != null || focused != null ? .035 : .20;
         speed += (target - speed) * (1 - Math.exp(-2.8 * dt));
@@ -279,6 +301,7 @@
       abort.abort();
       observer.disconnect();
       cancelAnimationFrame(frame);
+      if (workDialog.open) workDialog.close();
       if (dialog.open) dialog.close();
     };
   }

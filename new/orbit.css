@@ -292,3 +292,41 @@ body:has(.orbit-page) { margin: 0; background: #fff; }
   .orbit-page .orbit-disciplines::before { content: none; }
 }
 .orbit-page .orbit-card.is-filtered-match img { transform: scale(1.16); }
+
+/* Temporary project popup, matching the existing EBDE landing. */
+.orbit-page .orbit-work-dialog {
+  width: min(460px, calc(100% - 40px));
+  border: 0;
+  border-radius: 6px;
+  padding: 48px 40px 40px;
+  background: #fff;
+  color: #111;
+  text-align: center;
+  font: inherit;
+}
+.orbit-page .orbit-work-dialog::backdrop {
+  background: rgb(17 17 17 / .24);
+  backdrop-filter: blur(8px);
+}
+.orbit-page .orbit-work-dialog h2 {
+  margin: 0 0 18px;
+  font-size: 32px;
+  line-height: 1.1;
+  font-weight: 400;
+  letter-spacing: -.03em;
+}
+.orbit-page .orbit-work-dialog p { margin: 0 0 20px; font-size: 14px; line-height: 1.5; }
+.orbit-page .orbit-work-dialog a { text-decoration: underline; text-underline-offset: 3px; }
+.orbit-page .orbit-work-close {
+  position: absolute;
+  top: 8px;
+  right: 12px;
+  width: 40px;
+  height: 40px;
+  font-size: 30px;
+  line-height: 1;
+}
+.orbit-page .orbit-list-link { width: 100%; text-align: left; }
+@media (max-width: 700px) {
+  .orbit-page .orbit-work-dialog { padding: 48px 25px 30px; }
+}
