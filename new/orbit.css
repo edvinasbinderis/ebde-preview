@@ -116,9 +116,16 @@ body:has(.orbit-page) { margin: 0; background: #fff; }
   object-fit: cover;
   pointer-events: none;
   -webkit-user-drag: none;
+  transform: scale(var(--hover-zoom, 1));
 }
 .orbit-page .orbit-card:focus-visible { z-index: 150 !important; }
-.orbit-page .orbit-card.is-highlighted { outline: 1px solid #111; outline-offset: 3px; }
+.orbit-page .orbit-card-crop {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: inherit;
+}
 .orbit-page .orbit-footer {
   position: relative;
   z-index: 3;
@@ -198,3 +205,27 @@ body:has(.orbit-page) { margin: 0; background: #fff; }
 }
 
 .orbit-page [hidden] { display: none !important; }
+
+.orbit-page .orbit-center { pointer-events: none; }
+.orbit-page .orbit-index-trigger { pointer-events: auto; }
+.orbit-page .orbit-center .orbit-hover-description,
+.orbit-page .orbit-view-project { display: none; }
+.orbit-page .orbit-center.is-project .orbit-hover-description {
+  display: block;
+  margin: 0 0 10px;
+  color: #333;
+  font-size: 13px;
+}
+.orbit-page .orbit-center.is-project .orbit-view-project {
+  display: block;
+  color: #666;
+  font-size: 12px;
+}
+.orbit-page .orbit-center.is-project .orbit-index-trigger { display: none; }
+.orbit-page .orbit-center.is-project h1 {
+  font-size: clamp(24px, 2.5vw, 40px);
+}
+@media (max-width: 700px) {
+  .orbit-page .orbit-center.is-project h1 { font-size: 20px; }
+  .orbit-page .orbit-center.is-project .orbit-hover-description { font-size: 11px; }
+}

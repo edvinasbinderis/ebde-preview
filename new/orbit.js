@@ -1,29 +1,15 @@
 (() => {
   "use strict";
 
-  // The six covers and the WITE detail images come from the existing EBDE site.
+  // The five original EBDE covers, each with the same 3:4 crop.
   const projects = [
     { id: "wite", title: "WITE", category: "Identity", description: "Visual identity", image: "/wite.webp", href: "/work/wite/" },
     { id: "rolandas", title: "Rolandas Mackevičius", category: "Art direction", description: "Personal brand and art direction", image: "/rolandas.webp" },
     { id: "hide", title: "HIDE — Tropic Affair", category: "Packaging", description: "Packaging design", image: "/hide.webp" },
     { id: "elta", title: "ELTA", category: "Digital", description: "Website design", image: "/elta.webp" },
-    { id: "redbull", title: "Red Bull Zero", category: "Motion", description: "Campaign motion — still frame", image: "/redbull.webp" },
-    { id: "lettering", title: "One More Time", category: "Lettering", description: "Original hand lettering", image: "/one-more-time.webp" }
+    { id: "redbull", title: "Red Bull Zero", category: "Motion", description: "Campaign motion — still frame", image: "/redbull.webp" }
   ];
-  const details = [
-    "WITE fractal glass texture",
-    "WITE logotype construction",
-    "WITE insurance website",
-    "WITE key visual campaigns",
-    "WITE color palette",
-    "WITE typography"
-  ].map((title, index) => ({
-    ...projects[0], title, image: "/new/media/wite-detail-" + (index + 1) + ".webp", detail: true
-  }));
-  const sequence = [
-    projects[0], projects[1], details[0], projects[2], details[1], projects[3],
-    details[2], projects[4], details[3], projects[5], details[4], details[5]
-  ];
+  const sequence = projects;
   const hrefFor = p => p.href || "/new/project.html?id=" + encodeURIComponent(p.id);
   const reduce = matchMedia("(prefers-reduced-motion: reduce)");
   const mobile = matchMedia("(max-width: 700px)");
@@ -51,6 +37,7 @@
     const holder = root.querySelector(".orbit-cards");
     const center = root.querySelector(".orbit-center h1");
     const kicker = root.querySelector(".orbit-center p");
+    const description = root.querySelector(".orbit-hover-description");
     const dialog = root.querySelector(".orbit-dialog");
     const trigger = root.querySelector(".orbit-index-trigger");
     const pause = root.querySelector(".orbit-pause");
@@ -63,21 +50,25 @@
       a.className = "orbit-card";
       a.href = hrefFor(p);
       a.setAttribute("aria-label", p.title + " — " + p.category);
-      a.style.setProperty("--card-ratio", p.detail ? "4 / 3" : "3 / 4");
       const img = document.createElement("img");
       img.src = p.image;
       img.alt = "";
       img.draggable = false;
       img.decoding = "async";
-      a.append(img);
+      const crop = document.createElement("span");
+      crop.className = "orbit-card-crop";
+      crop.append(img);
+      a.append(crop);
       holder.append(a);
       return a;
     });
 
     let width = 0, height = 0, baseWidth = 0, frame = 0, last = 0, angle = .12;
+    let projection = { offsetX: 0, offsetY: 0, fit: 1 };
     let speed = .20, paused = false, hovered = null, focused = null, dragging = false;
     let pointer = null, startX = 0, prevX = 0, prevTime = 0, dragged = false, momentum = 0;
     let entrance = 1, entranceStart = 0;
+    const highlights = cards.map(() => 0);
     try {
       if (!sessionStorage.getItem("ebde-intro-seen")) {
         entrance = 0;
@@ -89,10 +80,31 @@
       width = box.width;
       height = box.height;
       const cardWidth = mobile.matches
-        ? Math.min(105, width * .19, height * .21)
-        : Math.min(190, width * .105, height * .29);
+        ? Math.min(96, width * .19, height * .20)
+        : Math.min(170, width * .105, height * .27);
       baseWidth = cardWidth;
       stage.style.setProperty("--card-width", cardWidth + "px");
+      const small = mobile.matches;
+      const rx = small ? width * .285 : Math.min(width * .225, height * .48);
+      const ry = small ? height * .31 : Math.min(height * .30, width * .23);
+      const tilt = small ? -.16 : -.28;
+      const cs = Math.cos(tilt), sn = Math.sin(tilt);
+      let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+      for (let i = 0; i < 96; i++) {
+        const t = i * Math.PI * 2 / 96;
+        const u = Math.cos(t), v = Math.sin(t);
+        const perspective = 1 / (1 - .38 * (.86 * u + .24 * v));
+        const x = (rx * u * cs - ry * v * sn) * perspective;
+        const y = (rx * u * sn + ry * v * cs) * perspective;
+        const halfW = cardWidth * perspective / 2;
+        const halfH = halfW * 4 / 3;
+        minX = Math.min(minX, x - halfW);
+        maxX = Math.max(maxX, x + halfW);
+        minY = Math.min(minY, y - halfH);
+        maxY = Math.max(maxY, y + halfH);
+      }
+      const fit = Math.min(1, (width - 16) / (maxX - minX), (height - 16) / (maxY - minY));
+      projection = { offsetX: (minX + maxX) / 2, offsetY: (minY + maxY) / 2, fit };
     }
     const observer = new ResizeObserver(resize);
     observer.observe(stage);
@@ -102,6 +114,8 @@
       const p = index == null ? null : sequence[index];
       center.textContent = p ? p.title : "Selected work";
       kicker.textContent = p ? p.category : "EBDE / 001";
+      description.textContent = p ? p.description : "";
+      root.querySelector(".orbit-center").classList.toggle("is-project", Boolean(p));
       cards.forEach((card, i) => card.classList.toggle("is-highlighted", i === index));
     }
     cards.forEach((card, i) => {
@@ -182,35 +196,42 @@
         angle += (speed + momentum) * dt;
       }
       const small = mobile.matches;
-      const rx = width * (small ? .26 : .305);
-      const ry = height * (small ? .345 : .325);
-      const tilt = (small ? -.11 : -.20) + (1 - ease) * .27;
+      // A compact tilted ellipse projected from a single 3D plane.
+      const rx = small ? width * .285 : Math.min(width * .225, height * .48);
+      const ry = small ? height * .31 : Math.min(height * .30, width * .23);
+      const tilt = small ? -.16 : -.28;
       const cs = Math.cos(tilt), sn = Math.sin(tilt);
-      const cx = width * .48, cy = height * (small ? .48 : .50);
+      const cx = width * .5, cy = height * .5;
       cards.forEach((card, i) => {
-        // Uneven angular offsets keep the ring from reading as a rigid grid.
-        const t = angle + i * Math.PI * 2 / cards.length + .065 * Math.sin(i * 2.4);
+        const active = hovered === i || focused === i;
+        highlights[i] += ((active ? 1 : 0) - highlights[i]) * (1 - Math.exp(-12 * dt));
+        const hover = highlights[i];
+        // During the entrance each cover travels into place along the same orbit.
+        const local = Math.max(0, Math.min(1, (entrance * 1.35 - i * .07) / 1.07));
+        const arrival = 1 - Math.pow(1 - local, 3);
+        const t = angle + i * Math.PI * 2 / cards.length
+          + .045 * Math.sin(i * 2.4) - (1 - arrival) * 1.25;
         const u = Math.cos(t), v = Math.sin(t);
-        const z = small ? .65 * u + .55 * v : .86 * u + .20 * v;
-        const perspective = 1 / (1 - (small ? .23 : .30) * z);
+        const z = .86 * u + .24 * v;
+        const perspective = 1 / (1 - .38 * z);
         const x = rx * u, y = ry * v;
-        let px = cx + (x * cs - y * sn) * perspective * (.66 + .34 * ease);
-        let py = cy + (x * sn + y * cs) * perspective * (.66 + .34 * ease);
-        const emphasis = (hovered === i || focused === i) ? 1.035 : 1;
-        const scale = perspective * (.83 + .17 * ease) * emphasis;
-        const rotation = (small ? 2.2 : 3.2) * Math.sin(t + .5);
+        let px = cx + ((x * cs - y * sn) * perspective - projection.offsetX) * projection.fit;
+        let py = cy + ((x * sn + y * cs) * perspective - projection.offsetY) * projection.fit;
+        const scale = perspective * projection.fit * (1 + .18 * hover);
+        const rotation = 2.2 * Math.sin(t + .5) * (1 - hover);
         if (small) {
           const halfW = baseWidth * scale / 2;
-          const halfH = halfW * (sequence[i].detail ? .75 : 4 / 3);
+          const halfH = halfW * 4 / 3;
           const radians = Math.abs(rotation) * Math.PI / 180;
-          const boundX = halfW * Math.cos(radians) + halfH * Math.sin(radians) + 4;
-          const boundY = halfH * Math.cos(radians) + halfW * Math.sin(radians) + 4;
+          const boundX = halfW * Math.cos(radians) + halfH * Math.sin(radians) + 3;
+          const boundY = halfH * Math.cos(radians) + halfW * Math.sin(radians) + 3;
           px = Math.max(boundX, Math.min(width - boundX, px));
           py = Math.max(boundY, Math.min(height - boundY, py));
         }
         card.style.transform = "translate3d(" + px.toFixed(2) + "px," + py.toFixed(2) + "px,0) translate(-50%,-50%) scale(" + scale.toFixed(4) + ") rotate(" + rotation.toFixed(2) + "deg)";
-        card.style.zIndex = String(20 + Math.round((z + 1.3) * 35));
-        card.style.setProperty("--card-opacity", String(ease));
+        card.style.zIndex = String(active ? 150 : 20 + Math.round((z + 1.2) * 35));
+        card.style.setProperty("--card-opacity", String(arrival));
+        card.style.setProperty("--hover-zoom", String(1 + .16 * hover));
       });
       frame = requestAnimationFrame(render);
     }
